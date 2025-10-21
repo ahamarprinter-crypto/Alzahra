@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Al Zahra Education Society</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.3/jspdf.plugin.autotable.min.js"></script>
+    <script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+    </script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #d32f2f;
+        }
+        .section {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: #fff;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="text"], input[type="date"], input[type="email"], input[type="tel"], textarea, select, input[type="file"], input[type="number"], input[type="color"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+        input[type="text"]:focus, input[type="date"]:focus, input[type="email"]:focus, input[type="tel"]:focus, textarea:focus, select:focus, input[type="file"]:focus, input[type="number"]:focus, input[type="color"]:focus {
+            border-color: #4CAF50;
+            outline: none;
+        }
+        button {
+            background: linear-gradient(45deg, #00ffcc, #ff00ff, #00ccff);
+            color: #fff;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px 0;
+            width: 100%;
+            box-sizing: border-box;
+            text-transform: uppercase;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.5), 0 0 20px rgba(255, 0, 255, 0.5), 0 0 30px rgba(0, 204, 255, 0.5);
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.8), 0 0 30px rgba(255, 0, 255, 0.8), 0 0 45px rgba(0, 204, 255, 0.8);
+        }
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease, height 0.6s ease;
+        }
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        button.reject {
+            background: linear-gradient(45deg, #ff4e50, #ff8a00, #ff4e50);
+            box-shadow: 0 0 10px rgba(255, 78, 80, 0.5), 0 0 20px rgba(255, 138, 0, 0.5), 0 0 30px rgba(255, 78, 80, 0.5);
+        }
+        button.reject:hover {
+            box-shadow: 0 0 15px rgba(255, 78, 80, 0.8), 0 0 30px rgba(255, 138, 0, 0.8), 0 0 45px rgba(255, 78, 80, 0.8);
+        }
+        button.preview {
+            background: linear-gradient(45deg, #3498db, #8e44ad, #3498db);
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.5), 0 0 20px rgba(142, 68, 173, 0.5), 0 0 30px rgba(52, 152, 219, 0.5);
+        }
+        button.preview:hover {
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.8), 0 0 30px rgba(142, 68, 173, 0.8), 0 0 45px rgba(52, 152, 219, 0.8);
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        #logo-preview {
+            max-width: 200px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .hidden {
+            display: none;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            margin-bottom: 10px;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            background: #fafafa;
+            transition: all 0.3s ease;
+        }
+        li:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+        #login {
+            display: flex;
+            flex-direction: row;
+            background: linear-gradient(135deg, #ff9d6c, #bb4e75);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(255, 157, 108, 0.5);
+        }
+        #login-options {
+            width: 30%;
+            padding-right: 20px;
+            border-right: 1px solid rgba(255,255,255,0.5);
+        }
+        #login-form {
+            width: 70%;
+            padding-left: 20px;
+        }
+        #login-options button {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 8px;
+            padding: 10px;
+            transition: all 0.3s ease;
+        }
+        #login-options button:hover {
+            background: rgba(255,255,255,0.4);
+            transform: translateY(-2px);
+        }
+        #slideshow {
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        #slideshow img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            object-fit: cover;
+        }
+        #slideshow img.active {
+            opacity: 1;
+        }
+        #admin-menu {
+            width: 250px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 10px 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        #admin-menu h3 {
+            padding: 10px;
+            margin: 0;
+            background: #e0e0e0;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 5px;
+            transition: background 0.3s ease;
+        }
+        #admin-menu h3:hover {
+            background: #d0d0d0;
+        }
+        #admin-menu ul {
+            padding: 0;
+            margin: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        #admin-menu ul.active {
+            max-height: 300px;
+        }
+        #admin-menu li {
+            padding: 10px;
+            border: none;
+            margin: 0;
+            background: none;
+        }
+        #admin-menu li button {
+            width: 100%;
+            text-align: left;
+            padding: 8px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+        }
+        #admin-menu li button:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+        #formsTable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        #formsTable th, #formsTable td {
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #ddd;
+            height: 50px;
+            background: #fff;
+            transition: background 0.3s ease;
+        }
+        #formsTable th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        #formsTable tr:hover td {
+            background: #f9f9f9;
+        }
+        #userFormsTable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        #userFormsTable th, #userFormsTable td {
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #ddd;
+            height: 50px;
+            background: #fff;
+            transition: background 0.3s ease;
+        }
+        #userFormsTable th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        #userFormsTable tr:hover td {
+            background: #f9f9f9;
+        }
+        .status-pending {
+            background-color: #ffffff; /* White for Pending (filled and submitted) */
+        }
+        .status-in_process {
+            background-color: #fff9e6; /* Light golden for In Process */
+        }
+        .status-approved {
+            background-color: #d4edda; /* Light green for Approved */
+        }
+        .status-rejected {
+            background-color: #f8d7da; /* Light red for Rejected */
+        }
+        .status-cell {
+            color: inherit;
+        }
+        .pending-icon {
+            color: #ffc107;
+        }
+        .approved-icon {
+            color: #28a745;
+        }
+        .rejected-icon {
+            color: #dc3545;
+        }
+        .print-btn, .action-btn {
+            padding: 8px 15px;
+            margin-right: 5px;
+            font-size: 14px;
+            border-radius: 6px;
+            background: linear-gradient(45deg, #00ffcc, #ff00ff, #00ccff);
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+            transition: all 0.3s ease;
+        }
+        .print-btn:hover, .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.8);
+        }
+        #preview-modal, #view-modal {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            max-height: 80vh;
+            overflow-y: auto;
+            color: #fff;
+        }
+        #preview-content table, #view-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: #2c2c2c;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        #preview-content th, #preview-content td, #view-content th, #view-content td {
+            border: 1px solid #444;
+            padding: 10px;
+            text-align: left;
+            color: #fff;
+        }
+        #preview-content th, #view-content th {
+            background-color: #333;
+        }
+        #preview-content .header, #preview-content .footer, #view-content .header, #view-content .footer {
+            text-align: center;
+            margin: 10px 0;
+            color: #00ffcc;
+        }
+        #preview-content img, #view-content img {
+            max-width: 150px;
+            margin: 10px auto;
+            display: block;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,255,204,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Al Zahra Education Society</h1>
+        
+        <!-- Public Slideshow -->
+        <div id="slideshow"></div>
+        
+        <!-- Login Page -->
+        <div id="login" class="section">
+            <div id="login-options">
+                <button onclick="showSignUp()">Sign Up</button>
+                <button onclick="showForgetPassword()">Forget Password</button>
+            </div>
+            <div id="login-form">
+                <h2>Login</h2>
+                <label for="role">Role:</label>
+                <select id="role">
+                    <option value="admin">Admin</option>
+                    <option value="user">User (Student/Member)</option>
+                </select>
+                <label id="login-label">Admin Name:</label>
+                <input type="text" id="login-input" placeholder="Enter Admin Name or Mobile Number" required>
+                <button onclick="login()">Login</button>
+            </div>
+        </div>
+        
+        <!-- Sign Up Section -->
+        <div id="sign-up" class="section hidden">
+            <h2>Sign Up</h2>
+            <label for="signup-mobile">Mobile Number (+91):</label>
+            <input type="tel" id="signup-mobile" pattern="[0-9]{10}" placeholder="Enter 10-digit mobile number" required>
+            <button onclick="sendOTP('signup')">Send OTP</button>
+            <label for="signup-otp">Enter OTP:</label>
+            <input type="text" id="signup-otp" required>
+            <button onclick="verifyOTP('signup')">Verify and Sign Up</button>
+        </div>
+        
+        <!-- Forget Password Section -->
+        <div id="forget-password" class="section hidden">
+            <h2>Forget Password</h2>
+            <label for="forget-role">Role:</label>
+            <select id="forget-role">
+                <option value="admin">Admin</option>
+                <option value="user">User</option>
+            </select>
+            <label for="forget-input">Enter Mobile:</label>
+            <input type="tel" id="forget-input" pattern="[0-9]{10}" placeholder="Enter 10-digit mobile number" required>
+            <button onclick="sendOTP('forget')">Send OTP</button>
+            <label for="forget-otp">Enter OTP:</label>
+            <input type="text" id="forget-otp" required>
+            <button onclick="verifyOTP('forget')">Verify</button>
+        </div>
+        
+        <!-- Admin Setup Page -->
+        <div id="admin-setup" class="section hidden">
+            <h2>Admin Setup</h2>
+            <label for="admin-name">Admin Name:</label>
+            <input type="text" id="admin-name" required>
+            <label for="logo-upload">Upload NGO Logo (Recommended 2in x 1in):</label>
+            <input type="file" id="logo-upload" accept="image/*">
+            <img id="logo-preview" src="" alt="Logo Preview" class="hidden">
+            <label for="header-text">Form Header Text (8in x 3in area):</label>
+            <textarea id="header-text" rows="3" placeholder="Al Zahra Education Society\nMembership/Student Form"></textarea>
+            <label for="footer-text">Form Footer Text (8in x 1in area):</label>
+            <textarea id="footer-text" rows="3" placeholder="Authorized Signature\nDate:"></textarea>
+            <label for="header-size">Header Text Size (px):</label>
+            <input type="number" id="header-size" min="10" max="50" value="32">
+            <label for="header-font">Header Font:</label>
+            <select id="header-font">
+                <option value="Arial">Arial</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Helvetica">Helvetica</option>
+                <option value="Georgia">Georgia</option>
+            </select>
+            <label for="header-color">Header Color:</label>
+            <input type="color" id="header-color" value="#d32f2f">
+            <label for="button-color">Button Neon Color:</label>
+            <select id="button-color">
+                <option value="cyan-magenta-blue">Cyan-Magenta-Blue (#00ffcc, #ff00ff, #00ccff)</option>
+                <option value="green-teal-purple">Green-Teal-Purple (#00ff7f, #00ced1, #9370db)</option>
+                <option value="red-orange-yellow">Red-Orange-Yellow (#ff4500, #ff8c00, #ffd700)</option>
+                <option value="blue-purple-pink">Blue-Purple-Pink (#1e90ff, #8a2be2, #ff69b4)</option>
+                <option value="lime-neon-orange">Lime-Neon-Orange (#39ff14, #ff9500, #ffcc00)</option>
+                <option value="pink-violet-teal">Pink-Violet-Teal (#ff007f, #d400d4, #00e5b4)</option>
+                <option value="aqua-green-magenta">Aqua-Green-Magenta (#00f7ff, #00ff55, #ff00aa)</option>
+                <option value="yellow-cyan-purple">Yellow-Cyan-Purple (#f4ff00, #00ffee, #c300ff)</option>
+                <option value="neon-blue-red">Neon-Blue-Red (#00b7eb, #ff073a, #00d4ff)</option>
+                <option value="green-pink-blue">Green-Pink-Blue (#00ff85, #ff1493, #1e90ff)</option>
+                <option value="orange-teal-violet">Orange-Teal-Violet (#ff6200, #00e4c0, #b100cd)</option>
+                <option value="cyan-lime-magenta">Cyan-Lime-Magenta (#00fff6, #b2ff00, #ff00d4)</option>
+                <option value="red-green-aqua">Red-Green-Aqua (#ff0033, #00ff66, #00eaff)</option>
+                <option value="purple-orange-cyan">Purple-Orange-Cyan (#9900ff, #ff9100, #00f7ff)</option>
+            </select>
+            <button onclick="saveAdminConfig()">Save Config and Proceed</button>
+        </div>
+        
+        <!-- Admin Dashboard -->
+        <div id="admin-dashboard" class="section hidden">
+            <h2>Admin Dashboard</h2>
+            <div style="display: flex;">
+                <div id="admin-menu">
+                    <h3 onclick="toggleMenu('media')">Media Upload</h3>
+                    <ul id="media-menu" class="active">
+                        <li><button onclick="document.getElementById('media-upload').click()">Upload Media</button></li>
+                        <li><button onclick="showRemoveMedia()">Remove Media</button></li>
+                    </ul>
+                    <h3 onclick="toggleMenu('forms')">Form Management</h3>
+                    <ul id="forms-menu">
+                        <li><button onclick="showCreateForm()">Create New Form</button></li>
+                    </ul>
+                    <h3 onclick="toggleMenu('config')">Config</h3>
+                    <ul id="config-menu">
+                        <li><button onclick="showEditConfig()">Edit Config</button></li>
+                    </ul>
+                    <h3 onclick="toggleMenu('logout')">Logout</h3>
+                    <ul id="logout-menu">
+                        <li><button onclick="logout()">Logout</button></li>
+                    </ul>
+                </div>
+                <div style="flex-grow: 1; margin-left: 20px;">
+                    <input type="file" id="media-upload" accept="image/*" multiple style="display: none;">
+                    <div id="create-form-section" class="section hidden">
+                        <h3>Create New Form</h3>
+                        <label for="form-name">Form Name:</label>
+                        <input type="text" id="form-name" required>
+                        <h4>Select Fields:</h4>
+                        <div id="form-fields-list"></div>
+                        <label for="letterhead-upload">Upload Letterhead (for PDF print):</label>
+                        <input type="file" id="letterhead-upload" accept="image/*">
+                        <button onclick="generateNewForm()">Generate Form</button>
+                    </div>
+                    <div id="remove-media-section" class="section hidden">
+                        <h3>Remove Media</h3>
+                        <ul id="media-list"></ul>
+                        <button onclick="removeSelectedMedia()">Remove Selected</button>
+                    </div>
+                    <h3>Forms Management</h3>
+                    <div>
+                        <input type="text" id="form-search" placeholder="Search by Form No" onkeyup="searchForms()">
+                        <button onclick="deleteSelectedForms()">Delete Selected</button>
+                    </div>
+                    <table id="formsTable">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" onclick="toggleAll(this)"></th>
+                                <th>ID</th>
+                                <th>Form No</th>
+                                <th>Applicant</th>
+                                <th>Age</th>
+                                <th>Gender</th>
+                                <th>Department</th>
+                                <th>Date</th>
+                                <th>Form Type</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="formsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- User Dashboard -->
+        <div id="user-dashboard" class="section hidden">
+            <h2>User Dashboard</h2>
+            <button onclick="logout()">Logout</button>
+            <h3>Available Forms</h3>
+            <ul id="available-forms-list"></ul>
+            <h3>Submitted Forms</h3>
+            <table id="userFormsTable">
+                <thead>
+                    <tr>
+                        <th>Form No</th>
+                        <th>Form Type</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="userFormsTableBody"></tbody>
+            </table>
+        </div>
+        
+        <!-- User Form Fill Section -->
+        <div id="user-form-fill" class="section hidden">
+            <h2>Fill Form: <span id="current-form-name"></span></h2>
+            <form id="user-form"></form>
+            <button class="preview" onclick="previewForm()">Preview</button>
+            <button onclick="submitUserForm()">Save Form</button>
+        </div>
+        
+        <!-- Form Edit Section -->
+        <div id="form-edit" class="section hidden">
+            <h2>Edit Form: <span id="edit-form-name"></span></h2>
+            <form id="edit-form"></form>
+            <button onclick="saveEditedForm()">Save Changes</button>
+        </div>
+        
+        <!-- View Form Details Modal -->
+        <div id="view-modal" class="section hidden">
+            <h2>Form Details</h2>
+            <div id="view-content"></div>
+            <button id="process-btn" class="hidden" onclick="setInProcess()">Set In Process</button>
+            <button id="approve-btn" class="hidden" onclick="approveForm()">Approve</button>
+            <button id="reject-btn" class="hidden reject" onclick="rejectForm()">Reject</button>
+            <button onclick="closeView()">Close</button>
+            <button id="download-pdf-btn" class="hidden" onclick="downloadPDF(currentFormId)">Download PDF</button>
+        </div>
+        
+        <!-- Form Preview Modal -->
+        <div id="preview-modal" class="section hidden">
+            <h2>Form Preview: <span id="preview-form-name"></span></h2>
+            <div id="preview-content"></div>
+            <button onclick="submitUserForm()">Submit Form</button>
+            <button onclick="closePreview()">Back to Edit</button>
+        </div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        const NGO_NAME = "Al Zahra Education Society";
+        let adminConfig = JSON.parse(localStorage.getItem('adminConfig')) || null;
+        let savedForms = JSON.parse(localStorage.getItem('savedForms')) || [];
+        let formTemplates = JSON.parse(localStorage.getItem('formTemplates')) || [];
+        let serialCounter = parseInt(localStorage.getItem('serialCounter')) || 1;
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+        let currentRole = null;
+        let currentUser = null;
+        let currentFormId = null;
+        let currentFormType = null;
+        let logoBase64 = '';
+        let media = JSON.parse(localStorage.getItem('media')) || [];
+        let otp = null;
+
+        // Status Configuration
+        const statusConfig = {
+            pending: { 
+                class: 'status-pending', 
+                icon: '⏳', 
+                text: 'लंबित', 
+                color: '#ffffff' 
+            },
+            in_process: { 
+                class: 'status-in_process', 
+                icon: '⏳', 
+                text: 'प्रक्रिया में', 
+                color: '#fff9e6' 
+            },
+            approved: { 
+                class: 'status-approved', 
+                icon: '✅', 
+                text: 'स्वीकृत', 
+                color: '#d4edda' 
+            },
+            rejected: { 
+                class: 'status-rejected', 
+                icon: '❌', 
+                text: 'अस्वीकृत', 
+                color: '#f8d7da' 
+            }
+        };
+
+        // Common Fields
+        const commonFields = [
+            { name: 'fullName', label: 'Full Name', type: 'text' },
+            { name: 'dob', label: 'Date of Birth (D.O.B)', type: 'date' },
+            { name: 'address', label: 'Address', type: 'textarea' },
+            { name: 'email', label: 'Email', type: 'email' },
+            { name: 'phone', label: 'Phone Number', type: 'tel' },
+            { name: 'gender', label: 'Gender', type: 'select', options: ['Male', 'Female', 'Other'] },
+            { name: 'occupation', label: 'Occupation', type: 'text' },
+            { name: 'course', label: 'Course', type: 'text' },
+            { name: 'fatherName', label: 'Father Name', type: 'text' },
+            { name: 'motherName', label: 'Mother Name', type: 'text' },
+            { name: 'documents', label: 'Upload Documents', type: 'file' },
+            { name: 'submissionDate', label: 'Submission Date', type: 'date', auto: true },
+            { name: 'submissionTime', label: 'Submission Time', type: 'text', auto: true }
+        ];
+
+        // Button Color Configurations
+        const buttonColors = {
+            'cyan-magenta-blue': { gradient: 'linear-gradient(45deg, #00ffcc, #ff00ff, #00ccff)', shadow1: 'rgba(0, 255, 204, 0.5)', shadow2: 'rgba(255, 0, 255, 0.5)', shadow3: 'rgba(0, 204, 255, 0.5)' },
+            'green-teal-purple': { gradient: 'linear-gradient(45deg, #00ff7f, #00ced1, #9370db)', shadow1: 'rgba(0, 255, 127, 0.5)', shadow2: 'rgba(0, 206, 209, 0.5)', shadow3: 'rgba(147, 112, 219, 0.5)' },
+            'red-orange-yellow': { gradient: 'linear-gradient(45deg, #ff4500, #ff8c00, #ffd700)', shadow1: 'rgba(255, 69, 0, 0.5)', shadow2: 'rgba(255, 140, 0, 0.5)', shadow3: 'rgba(255, 215, 0, 0.5)' },
+            'blue-purple-pink': { gradient: 'linear-gradient(45deg, #1e90ff, #8a2be2, #ff69b4)', shadow1: 'rgba(30, 144, 255, 0.5)', shadow2: 'rgba(138, 43, 226, 0.5)', shadow3: 'rgba(255, 105, 180, 0.5)' },
+            'lime-neon-orange': { gradient: 'linear-gradient(45deg, #39ff14, #ff9500, #ffcc00)', shadow1: 'rgba(57, 255, 20, 0.5)', shadow2: 'rgba(255, 149, 0, 0.5)', shadow3: 'rgba(255, 204, 0, 0.5)' },
+            'pink-violet-teal': { gradient: 'linear-gradient(45deg, #ff007f, #d400d4, #00e5b4)', shadow1: 'rgba(255, 0, 127, 0.5)', shadow2: 'rgba(212, 0, 212, 0.5)', shadow3: 'rgba(0, 229, 180, 0.5)' },
+            'aqua-green-magenta': { gradient: 'linear-gradient(45deg, #00f7ff, #00ff55, #ff00aa)', shadow1: 'rgba(0, 247, 255, 0.5)', shadow2: 'rgba(0, 255, 85, 0.5)', shadow3: 'rgba(255, 0, 170, 0.5)' },
+            'yellow-cyan-purple': { gradient: 'linear-gradient(45deg, #f4ff00, #00ffee, #c300ff)', shadow1: 'rgba(244, 255, 0, 0.5)', shadow2: 'rgba(0, 255, 238, 0.5)', shadow3: 'rgba(195, 0, 255, 0.5)' },
+            'neon-blue-red': { gradient: 'linear-gradient(45deg, #00b7eb, #ff073a, #00d4ff)', shadow1: 'rgba(0, 183, 235, 0.5)', shadow2: 'rgba(255, 7, 58, 0.5)', shadow3: 'rgba(0, 212, 255, 0.5)' },
+            'green-pink-blue': { gradient: 'linear-gradient(45deg, #00ff85, #ff1493, #1e90ff)', shadow1: 'rgba(0, 255, 133, 0.5)', shadow2: 'rgba(255, 20, 147, 0.5)', shadow3: 'rgba(30, 144, 255, 0.5)' },
+            'orange-teal-violet': { gradient: 'linear-gradient(45deg, #ff6200, #00e4c0, #b100cd)', shadow1: 'rgba(255, 98, 0, 0.5)', shadow2: 'rgba(0, 228, 192, 0.5)', shadow3: 'rgba(177, 0, 205, 0.5)' },
+            'cyan-lime-magenta': { gradient: 'linear-gradient(45deg, #00fff6, #b2ff00, #ff00d4)', shadow1: 'rgba(0, 255, 246, 0.5)', shadow2: 'rgba(178, 255, 0, 0.5)', shadow3: 'rgba(255, 0, 212, 0.5)' },
+            'red-green-aqua': { gradient: 'linear-gradient(45deg, #ff0033, #00ff66, #00eaff)', shadow1: 'rgba(255, 0, 51, 0.5)', shadow2: 'rgba(0, 255, 102, 0.5)', shadow3: 'rgba(0, 234, 255, 0.5)' },
+            'purple-orange-cyan': { gradient: 'linear-gradient(45deg, #9900ff, #ff9100, #00f7ff)', shadow1: 'rgba(153, 0, 255, 0.5)', shadow2: 'rgba(255, 145, 0, 0.5)', shadow3: 'rgba(0, 247, 255, 0.5)' }
+        };
+
+        // Initial Setup Check
+        if (!adminConfig) {
+            document.getElementById('admin-setup').classList.remove('hidden');
+        } else {
+            logoBase64 = adminConfig.logo || '';
+            applyButtonColors();
+            document.getElementById('login').classList.remove('hidden');
+        }
+
+        // Load Slideshow
+        function loadSlideshow() {
+            const slideshow = document.getElementById('slideshow');
+            slideshow.innerHTML = '';
+            media.forEach((item, index) => {
+                if (item.type.startsWith('image/')) {
+                    const img = document.createElement('img');
+                    img.src = item.url;
+                    slideshow.appendChild(img);
+                }
+            });
+            let index = 0;
+            function slide() {
+                const imgs = slideshow.querySelectorAll('img');
+                imgs.forEach(img => img.classList.remove('active'));
+                if (imgs.length > 0) imgs[index].classList.add('active');
+                index = (index + 1) % imgs.length;
+                setTimeout(slide, 3000);
+            }
+            if (media.length > 0) slide();
+        }
+        loadSlideshow();
+
+        // Save Admin Config
+        function saveAdminConfig() {
+            const adminName = document.getElementById('admin-name').value;
+            const headerText = document.getElementById('header-text').value;
+            const footerText = document.getElementById('footer-text').value;
+            const headerSize = document.getElementById('header-size').value;
+            const headerFont = document.getElementById('header-font').value;
+            const headerColor = document.getElementById('header-color').value;
+            const buttonColor = document.getElementById('button-color').value;
+
+            if (!adminName) return alert('Enter Admin Name');
+
+            const file = document.getElementById('logo-upload').files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    logoBase64 = e.target.result;
+                    saveConfig(adminName, headerText, footerText, headerSize, headerFont, headerColor, buttonColor);
+                };
+                reader.readAsDataURL(file);
+            } else {
+                saveConfig(adminName, headerText, footerText, headerSize, headerFont, headerColor, buttonColor);
+            }
+        }
+
+        function saveConfig(adminName, header, footer, size, font, color, buttonColor) {
+            adminConfig = { adminName, logo: logoBase64, header, footer, headerSize: size, headerFont: font, headerColor: color, buttonColor };
+            localStorage.setItem('adminConfig', JSON.stringify(adminConfig));
+            applyHeaderStyles();
+            applyButtonColors();
+            document.getElementById('admin-setup').classList.add('hidden');
+            document.getElementById('login').classList.remove('hidden');
+        }
+
+        function applyHeaderStyles() {
+            const h1 = document.querySelector('h1');
+            if (adminConfig) {
+                h1.style.fontSize = `${adminConfig.headerSize}px`;
+                h1.style.fontFamily = adminConfig.headerFont;
+                h1.style.color = adminConfig.headerColor;
+            }
+        }
+
+        function applyButtonColors() {
+            const colorConfig = buttonColors[adminConfig?.buttonColor || 'cyan-magenta-blue'];
+            const buttons = document.querySelectorAll('button:not(.reject):not(.preview)');
+            buttons.forEach(button => {
+                button.style.background = colorConfig.gradient;
+                button.style.boxShadow = `0 0 10px ${colorConfig.shadow1}, 0 0 20px ${colorConfig.shadow2}, 0 0 30px ${colorConfig.shadow3}`;
+            });
+            buttons.forEach(button => {
+                button.addEventListener('mouseover', function() {
+                    this.style.boxShadow = `0 0 15px ${colorConfig.shadow1.replace('0.5', '0.8')}, 0 0 30px ${colorConfig.shadow2.replace('0.5', '0.8')}, 0 0 45px ${colorConfig.shadow3.replace('0.5', '0.8')}`;
+                });
+                button.addEventListener('mouseout', function() {
+                    this.style.boxShadow = `0 0 10px ${colorConfig.shadow1}, 0 0 20px ${colorConfig.shadow2}, 0 0 30px ${colorConfig.shadow3}`;
+                });
+            });
+        }
+
+        // Show Edit Config
+        function showEditConfig() {
+            document.getElementById('admin-setup').classList.remove('hidden');
+            document.getElementById('admin-name').value = adminConfig.adminName;
+            document.getElementById('header-text').value = adminConfig.header;
+            document.getElementById('footer-text').value = adminConfig.footer;
+            document.getElementById('header-size').value = adminConfig.headerSize;
+            document.getElementById('header-font').value = adminConfig.headerFont;
+            document.getElementById('header-color').value = adminConfig.headerColor;
+            document.getElementById('button-color').value = adminConfig.buttonColor || 'cyan-magenta-blue';
+            if (adminConfig.logo) {
+                document.getElementById('logo-preview').src = adminConfig.logo;
+                document.getElementById('logo-preview').classList.remove('hidden');
+            }
+        }
+
+        // Show Sign Up
+        function showSignUp() {
+            document.getElementById('login').classList.add('hidden');
+            document.getElementById('sign-up').classList.remove('hidden');
+        }
+
+        // Send OTP (Simulated)
+        function sendOTP(type) {
+            const mobile = type === 'signup' ? document.getElementById('signup-mobile').value : document.getElementById('forget-input').value;
+            if (mobile.length !== 10 || isNaN(mobile)) return alert('Invalid mobile number. Must be 10 digits.');
+            otp = Math.floor(1000 + Math.random() * 9000);
+            alert(`OTP sent to +91-${mobile} via WhatsApp/SMS: ${otp} (Simulated)`);
+        }
+
+        // Verify OTP
+        function verifyOTP(type) {
+            const enteredOTP = type === 'signup' ? document.getElementById('signup-otp').value : document.getElementById('forget-otp').value;
+            if (enteredOTP == otp) {
+                if (type === 'signup') {
+                    const mobile = document.getElementById('signup-mobile').value;
+                    if (users.find(u => u.mobile === mobile)) return alert('User already exists');
+                    users.push({ mobile, role: 'user' });
+                    localStorage.setItem('users', JSON.stringify(users));
+                    alert('Sign up successful! Now login.');
+                    document.getElementById('sign-up').classList.add('hidden');
+                    document.getElementById('login').classList.remove('hidden');
+                } else {
+                    alert('OTP verified. Reset your password (simulated).');
+                    document.getElementById('forget-password').classList.add('hidden');
+                    document.getElementById('login').classList.remove('hidden');
+                }
+            } else {
+                alert('Invalid OTP');
+            }
+        }
+
+        // Login Function
+        function login() {
+            currentRole = document.getElementById('role').value;
+            const input = document.getElementById('login-input').value;
+            if (!input) return alert('Enter name or mobile');
+
+            if (currentRole === 'admin') {
+                if (input === adminConfig.adminName) {
+                    currentUser = input;
+                    showAdminDashboard();
+                } else {
+                    alert('Invalid Admin Name');
+                }
+            } else {
+                if (users.find(u => u.mobile === input)) {
+                    currentUser = input;
+                    showUserDashboard();
+                } else {
+                    alert('User not found. Please sign up.');
+                }
+            }
+            document.getElementById('login').classList.add('hidden');
+        }
+
+        // Forget Password
+        function showForgetPassword() {
+            document.getElementById('login').classList.add('hidden');
+            document.getElementById('forget-password').classList.remove('hidden');
+        }
+
+        // Logout Function
+        function logout() {
+            currentUser = null;
+            currentRole = null;
+            document.getElementById('admin-dashboard').classList.add('hidden');
+            document.getElementById('user-dashboard').classList.add('hidden');
+            document.getElementById('user-form-fill').classList.add('hidden');
+            document.getElementById('form-edit').classList.add('hidden');
+            document.getElementById('view-modal').classList.add('hidden');
+            document.getElementById('preview-modal').classList.add('hidden');
+            document.getElementById('login').classList.remove('hidden');
+            alert('Logged out successfully!');
+        }
+
+        // Upload Media
+        function uploadMedia() {
+            const files = document.getElementById('media-upload').files;
+            Array.from(files).forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        media.push({ url: e.target.result, type: file.type });
+                        localStorage.setItem('media', JSON.stringify(media));
+                        loadSlideshow();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            alert('Media uploaded!');
+            document.getElementById('media-upload').value = '';
+        }
+
+        // Show Remove Media Section
+        function showRemoveMedia() {
+            const mediaList = document.getElementById('media-list');
+            mediaList.innerHTML = '';
+            media.forEach((item, index) => {
+                if (item.type.startsWith('image/')) {
+                    const li = document.createElement('li');
+                    li.innerHTML = `<input type="checkbox" id="media-${index}" name="media" value="${index}">
+                                    <label for="media-${index}"><img src="${item.url}" style="width: 50px; height: 50px; margin-right: 10px;"> Image ${index + 1}</label>`;
+                    mediaList.appendChild(li);
+                }
+            });
+            document.getElementById('remove-media-section').classList.remove('hidden');
+        }
+
+        // Remove Selected Media
+        function removeSelectedMedia() {
+            const selected = Array.from(document.querySelectorAll('input[name="media"]:checked'))
+                .map(cb => parseInt(cb.value))
+                .sort((a, b) => b - a);
+            selected.forEach(index => {
+                if (index >= 0 && index < media.length) {
+                    media.splice(index, 1);
+                }
+            });
+            localStorage.setItem('media', JSON.stringify(media));
+            loadSlideshow();
+            document.getElementById('remove-media-section').classList.add('hidden');
+            alert('Selected media removed!');
+        }
+
+        // Show Admin Dashboard
+        function showAdminDashboard() {
+            document.getElementById('admin-dashboard').classList.remove('hidden');
+            renderFormsTable();
+            loadAdminLists();
+        }
+
+        function loadAdminLists() {
+            loadList('pending-list', 'pending');
+            loadList('in-process-list', 'in_process');
+            loadList('approved-list', 'approved');
+            loadList('rejected-list', 'rejected');
+        }
+
+        function loadList(listId, status) {
+            const list = document.getElementById(listId);
+            list.innerHTML = '';
+            savedForms.filter(f => f.status === status).forEach(form => {
+                const li = document.createElement('li');
+                li.innerHTML = `${form.formNo} - ${form.formType} - Applicant: ${form.applicant} (${form.date})
+                    <button onclick="viewForm(${form.id}, true)">View</button>
+                    <button onclick="downloadPDF(${form.id})">Download PDF</button>`;
+                list.appendChild(li);
+            });
+        }
+
+        // Show Create Form Section
+        function showCreateForm() {
+            document.getElementById('create-form-section').classList.remove('hidden');
+            const fieldsList = document.getElementById('form-fields-list');
+            fieldsList.innerHTML = '';
+            commonFields.forEach(field => {
+                if (field.auto) return;
+                const div = document.createElement('div');
+                div.className = 'checkbox-group';
+                div.innerHTML = `
+                    <input type="checkbox" id="field-${field.name}" value="${field.name}">
+                    <label for="field-${field.name}">${field.label}</label>
+                `;
+                fieldsList.appendChild(div);
+            });
+        }
+
+        // Generate New Form Template
+        function generateNewForm() {
+            const formName = document.getElementById('form-name').value;
+            if (!formName) return alert('Enter Form Name');
+
+            const selectedFields = [];
+            commonFields.forEach(field => {
+                if (field.auto) selectedFields.push(field.name);
+                else if (document.getElementById(`field-${field.name}`)?.checked) selectedFields.push(field.name);
+            });
+
+            const file = document.getElementById('letterhead-upload').files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    formTemplates.push({ name: formName, fields: selectedFields, letterhead: e.target.result });
+                    localStorage.setItem('formTemplates', JSON.stringify(formTemplates));
+                    alert('Form Generated!');
+                    document.getElementById('create-form-section').classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                formTemplates.push({ name: formName, fields: selectedFields, letterhead: null });
+                localStorage.setItem('formTemplates', JSON.stringify(formTemplates));
+                alert('Form Generated!');
+                document.getElementById('create-form-section').classList.add('hidden');
+            }
+        }
+
+        // Show User Dashboard
+        function showUserDashboard() {
+            document.getElementById('user-dashboard').classList.remove('hidden');
+            loadAvailableForms();
+            renderUserFormsTable();
+        }
+
+        function loadAvailableForms() {
+            const list = document.getElementById('available-forms-list');
+            list.innerHTML = '';
+            formTemplates.forEach(template => {
+                const li = document.createElement('li');
+                li.innerHTML = `${template.name} <button onclick="showFormFill('${template.name}')">Fill Form</button> <span id="status-${template.name}"></span>`;
+                list.appendChild(li);
+                updateFormStatus(template.name);
+            });
+        }
+
+        function updateFormStatus(formType) {
+            const userForms = savedForms.filter(f => f.user === currentUser && f.formType === formType);
+            const latestForm = userForms[userForms.length - 1];
+            const statusSpan = document.getElementById(`status-${formType}`);
+            if (latestForm) {
+                let statusText = latestForm.status === 'pending' ? 'Pending' : latestForm.status === 'in_process' ? 'In Process' : latestForm.status === 'approved' ? 'Approved' : 'Rejected';
+                statusSpan.innerHTML = ` - Status: ${statusText}`;
+                if (latestForm.status === 'approved') {
+                    statusSpan.innerHTML += ` <button onclick="downloadPDF(${latestForm.id})">Download PDF</button>`;
+                }
+            }
+        }
+
+        function showFormFill(formType) {
+            currentFormType = formType;
+            document.getElementById('user-dashboard').classList.add('hidden');
+            document.getElementById('user-form-fill').classList.remove('hidden');
+            document.getElementById('current-form-name').textContent = formType;
+            generateUserForm(formType);
+        }
+
+        function generateUserForm(formType) {
+            const template = formTemplates.find(t => t.name === formType);
+            const fields = template.fields.map(name => commonFields.find(f => f.name === name));
+            const form = document.getElementById('user-form');
+            form.innerHTML = '';
+            fields.forEach(field => {
+                if (field.auto) return;
+                let input;
+                if (field.type === 'textarea') {
+                    input = `<textarea id="user-${field.name}" rows="3"></textarea>`;
+                } else if (field.type === 'select') {
+                    input = `<select id="user-${field.name}">
+                        <option value="">Select</option>
+                        ${field.options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                    </select>`;
+                } else if (field.type === 'file') {
+                    input = `<input type="file" id="user-${field.name}" multiple>`;
+                } else {
+                    input = `<input type="${field.type}" id="user-${field.name}">`;
+                }
+                form.innerHTML += `<label for="user-${field.name}">${field.label}:</label>${input}`;
+            });
+        }
+
+        function previewForm() {
+            const template = formTemplates.find(t => t.name === currentFormType);
+            const data = {};
+            template.fields.forEach(name => {
+                if (commonFields.find(f => f.name === name).auto) return;
+                const elem = document.getElementById(`user-${name}`);
+                if (elem.type === 'file') {
+                    data[name] = Array.from(elem.files).map(file => file.name);
+                } else {
+                    data[name] = elem.value;
+                }
+            });
+
+            const now = new Date();
+            data['submissionDate'] = now.toLocaleDateString();
+            data['submissionTime'] = now.toLocaleTimeString();
+
+            const serial = `AZES-${currentFormType.toUpperCase()}-${serialCounter.toString().padStart(4, '0')}`;
+            const previewData = {
+                formNo: serial,
+                applicant: data.fullName || currentUser,
+                age: data.dob ? calculateAge(data.dob) : '',
+                gender: data.gender || '',
+                department: data.course || data.occupation || '',
+                date: data.submissionDate,
+                formType: currentFormType,
+                status: 'pending',
+                data
+            };
+
+            const content = document.getElementById('preview-content');
+            content.innerHTML = '';
+            if (adminConfig.logo) {
+                content.innerHTML += `<img src="${adminConfig.logo}" alt="NGO Logo">`;
+            }
+            content.innerHTML += `<div class="header">${adminConfig.header.replace(/\n/g, '<br>')}</div>`;
+            content.innerHTML += `
+                <p><strong>Form No:</strong> ${previewData.formNo}</p>
+                <p><strong>Applicant:</strong> ${previewData.applicant}</p>
+                <p><strong>Date:</strong> ${previewData.date}</p>
+                <p><strong>Form Type:</strong> ${previewData.formType}</p>
+                <p><strong>Status:</strong> ${statusConfig.pending.text}</p>
+                <p><strong>Preview Date:</strong> ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
+                <h3>Details:</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${template.fields.map(name => {
+                            const field = commonFields.find(f => f.name === name);
+                            const value = Array.isArray(data[name]) ? data[name].join(', ') : data[name] || 'N/A';
+                            return `<tr><td>${field.label}</td><td>${value}</td></tr>`;
+                        }).join('')}
+                        <tr><td>Age</td><td>${previewData.age}</td></tr>
+                        <tr><td>Gender</td><td>${previewData.gender}</td></tr>
+                        <tr><td>Department</td><td>${previewData.department}</td></tr>
+                    </tbody>
+                </table>
+            `;
+            content.innerHTML += `<div class="footer">${adminConfig.footer.replace(/\n/g, '<br>')}</div>`;
+
+            document.getElementById('preview-form-name').textContent = currentFormType;
+            document.getElementById('user-form-fill').classList.add('hidden');
+            document.getElementById('preview-modal').classList.remove('hidden');
+        }
+
+        function closePreview() {
+            document.getElementById('preview-modal').classList.add('hidden');
+            document.getElementById('user-form-fill').classList.remove('hidden');
+        }
+
+        function submitUserForm() {
+            const template = formTemplates.find(t => t.name === currentFormType);
+            const data = {};
+            template.fields.forEach(name => {
+                if (commonFields.find(f => f.name === name).auto) return;
+                const elem = document.getElementById(`user-${name}`);
+                if (elem.type === 'file') {
+                    data[name] = Array.from(elem.files).map(file => file.name);
+                } else {
+                    data[name] = elem.value;
+                }
+            });
+
+            const now = new Date();
+            data['submissionDate'] = now.toLocaleDateString();
+            data['submissionTime'] = now.toLocaleTimeString();
+
+            const serial = `AZES-${currentFormType.toUpperCase()}-${serialCounter.toString().padStart(4, '0')}`;
+            serialCounter++;
+            localStorage.setItem('serialCounter', serialCounter);
+            const newForm = {
+                id: savedForms.length,
+                formNo: serial,
+                applicant: data.fullName || currentUser,
+                age: data.dob ? calculateAge(data.dob) : '',
+                gender: data.gender || '',
+                department: data.course || data.occupation || '',
+                date: data.submissionDate,
+                formType: currentFormType,
+                status: 'pending',
+                printStatus: false,
+                data,
+                user: currentUser,
+                dateRaw: now.toISOString()
+            };
+            savedForms.push(newForm);
+            localStorage.setItem('savedForms', JSON.stringify(savedForms));
+            alert('Form saved successfully! Status: Pending');
+            document.getElementById('user-form-fill').classList.add('hidden');
+            document.getElementById('preview-modal').classList.add('hidden');
+            showUserDashboard();
+        }
+
+        // Calculate Age from DOB
+        function calculateAge(dob) {
+            const birthDate = new Date(dob);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const m = today.getMonth() - birthDate.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        // Show Edit Form
+        function showEditForm(formId) {
+            currentFormId = formId;
+            const form = savedForms.find(f => f.id === formId);
+            document.getElementById('view-modal').classList.add('hidden');
+            document.getElementById('form-edit').classList.remove('hidden');
+            document.getElementById('edit-form-name').textContent = form.formType;
+            generateEditForm(form);
+        }
+
+        function generateEditForm(formData) {
+            const template = formTemplates.find(t => t.name === formData.formType);
+            const fields = template.fields.map(name => commonFields.find(f => f.name === name));
+            const form = document.getElementById('edit-form');
+            form.innerHTML = '';
+            fields.forEach(field => {
+                if (field.auto) return;
+                let input;
+                if (field.type === 'textarea') {
+                    input = `<textarea id="edit-${field.name}" rows="3">${formData.data[field.name] || ''}</textarea>`;
+                } else if (field.type === 'select') {
+                    input = `<select id="edit-${field.name}">
+                        <option value="">Select</option>
+                        ${field.options.map(opt => `<option value="${opt}" ${formData.data[field.name] === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                    </select>`;
+                } else if (field.type === 'file') {
+                    input = `<input type="file" id="edit-${field.name}" multiple>`;
+                } else {
+                    input = `<input type="${field.type}" id="edit-${field.name}" value="${formData.data[field.name] || ''}">`;
+                }
+                form.innerHTML += `<label for="edit-${field.name}">${field.label}:</label>${input}`;
+            });
+        }
+
+        function saveEditedForm() {
+            const form = savedForms.find(f => f.id === currentFormId);
+            const template = formTemplates.find(t => t.name === form.formType);
+            template.fields.forEach(name => {
+                if (commonFields.find(f => f.name === name).auto) return;
+                const elem = document.getElementById(`edit-${name}`);
+                if (elem.type === 'file') {
+                    form.data[name] = Array.from(elem.files).map(file => file.name);
+                } else {
+                    form.data[name] = elem.value;
+                }
+            });
+            form.applicant = form.data.fullName || currentUser;
+            form.age = form.data.dob ? calculateAge(form.data.dob) : '';
+            form.gender = form.data.gender || '';
+            form.department = form.data.course || form.data.occupation || '';
+            localStorage.setItem('savedForms', JSON.stringify(savedForms));
+            alert('Form updated successfully!');
+            document.getElementById('form-edit').classList.add('hidden');
+            showAdminDashboard();
+        }
+
+        // Delete Form
+        function deleteForm(formId) {
+            if (confirm('Are you sure you want to delete this form?')) {
+                savedForms = savedForms.filter(f => f.id !== formId);
+                localStorage.setItem('savedForms', JSON.stringify(savedForms));
+                alert('Form deleted!');
+                closeView();
+                renderFormsTable();
+                renderUserFormsTable();
+            }
+        }
+
+        // Delete Selected Forms
+        function deleteSelectedForms() {
+            const selected = Array.from(document.querySelectorAll('input[name="select"]:checked'))
+                .map(cb => parseInt(cb.value));
+            if (selected.length === 0) return alert('No forms selected');
+            if (confirm('Delete selected forms?')) {
+                savedForms = savedForms.filter(f => !selected.includes(f.id));
+                localStorage.setItem('savedForms', JSON.stringify(savedForms));
+                renderFormsTable();
+                alert('Selected forms deleted!');
+            }
+        }
+
+        // Toggle All Checkboxes
+        function toggleAll(source) {
+            const checkboxes = document.querySelectorAll('input[name="select"]');
+            checkboxes.forEach(cb => cb.checked = source.checked);
+        }
+
+        // Search Forms
+        function searchForms() {
+            const input = document.getElementById('form-search').value.toUpperCase();
+            const table = document.getElementById('formsTable');
+            const rows = table.getElementsByTagName('tr');
+            for (let i = 1; i < rows.length; i++) {
+                const td = rows[i].getElementsByTagName('td')[2]; // Form No is td[2]
+                if (td) {
+                    const txt = td.textContent || td.innerText;
+                    rows[i].style.display = txt.toUpperCase().indexOf(input) > -1 ? "" : "none";
+                }
+            }
+        }
+
+        // View Form
+        function viewForm(formId, isAdmin = false) {
+            currentFormId = formId;
+            const form = savedForms.find(f => f.id === formId);
+            const content = document.getElementById('view-content');
+            content.innerHTML = `
+                <p><strong>Form No:</strong> ${form.formNo}</p>
+                <p><strong>Applicant:</strong> ${form.applicant}</p>
+                <p><strong>Date:</strong> ${form.date}</p>
+                <p><strong>Form Type:</strong> ${form.formType}</p>
+                <p><strong>Status:</strong> ${statusConfig[form.status].text}</p>
+                <h3>Details:</h3>
+            `;
+            for (const [key, value] of Object.entries(form.data)) {
+                const field = commonFields.find(f => f.name === key) || { label: key };
+                const val = Array.isArray(value) ? value.join(', ') : value;
+                content.innerHTML += `<p><strong>${field.label}:</strong> ${val || 'N/A'}</p>`;
+            }
+            if (isAdmin) {
+                content.innerHTML += `
+                    <button class="action-btn" onclick="showEditForm(${formId})">Edit Form</button>
+                    <button class="action-btn reject" onclick="deleteForm(${formId})">Delete Form</button>
+                `;
+            }
+
+            document.getElementById('view-modal').classList.remove('hidden');
+            document.getElementById('download-pdf-btn').classList[form.status === 'approved' ?Buddhist 'remove' : 'add']('hidden');
+            if (isAdmin) {
+                document.getElementById('process-btn').classList.remove('hidden');
+                document.getElementById('approve-btn').classList.remove('hidden');
+                document.getElementById('reject-btn').classList.remove('hidden');
+            } else {
+                document.getElementById('process-btn').classList.add('hidden');
+                document.getElementById('approve-btn').classList.add('hidden');
+                document.getElementById('reject-btn').classList.add('hidden');
+            }
+        }
+
+        function closeView() {
+            document.getElementById('view-modal').classList.add('hidden');
+        }
+
+        function setInProcess() {
+            const form = savedForms.find(f => f.id === currentFormId);
+            form.status = 'in_process';
+            localStorage.setItem('savedForms', JSON.stringify(savedForms));
+            alert('Form set to In Process!');
+            closeView();
+            renderFormsTable();
+        }
+
+        function approveForm() {
+            const form = savedForms.find(f => f.id === currentFormId);
+            form.status = 'approved';
+            localStorage.setItem('savedForms', JSON.stringify(savedForms));
+            alert('Form Approved!');
+            closeView();
+            renderFormsTable();
+        }
+
+        function rejectForm() {
+            const form = savedForms.find(f => f.id === currentFormId);
+            form.status = 'rejected';
+            localStorage.setItem('savedForms', JSON.stringify(savedForms));
+            alert('Form Rejected!');
+            closeView();
+            renderFormsTable();
+        }
+
+        // Render Forms Table (Admin)
+        function renderFormsTable() {
+            const tbody = document.getElementById('formsTableBody');
+            tbody.innerHTML = '';
+            
+            savedForms.forEach(form => {
+                const status = statusConfig[form.status] || statusConfig.pending;
+                
+                const row = document.createElement('tr');
+                row.classList.add(status.class); // Apply status class to row
+                row.innerHTML = `
+                    <td><input type="checkbox" name="select" value="${form.id}"></td>
+                    <td>${form.id}</td>
+                    <td>${form.formNo}</td>
+                    <td style="font-weight: 600;">${form.applicant}</td>
+                    <td>${form.age}</td>
+                    <td>${form.gender}</td>
+                    <td>${form.department}</td>
+                    <td>${form.date}</td>
+                    <td>${form.formType}</td>
+                    <td class="status-cell">
+                        <span class="${form.status}-icon">${status.icon}</span>
+                        ${status.text}
+                    </td>
+                    <td>
+                        <button class="print-btn" onclick="viewForm(${form.id}, true)">View</button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Render User Forms Table
+        function renderUserFormsTable() {
+            const tbody = document.getElementById('userFormsTableBody');
+            tbody.innerHTML = '';
+            const userForms = savedForms.filter(form => form.user === currentUser);
+            
+            userForms.forEach(form => {
+                const status = statusConfig[form.status] || statusConfig.pending;
+                
+                const row = document.createElement('tr');
+                row.classList.add(status.class); // Apply status class to row
+                row.innerHTML = `
+                    <td>${form.formNo}</td>
+                    <td>${form.formType}</td>
+                    <td class="status-cell">
+                        <span class="${form.status}-icon">${status.icon}</span>
+                        ${status.text}
+                    </td>
+                    <td>
+                        <button class="print-btn" onclick="viewForm(${form.id}, false)">View</button>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Generate and Download PDF
+        function downloadPDF(formId) {
+            const form = savedForms.find(f => f.id === formId);
+            if (!form) return;
+
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'in',
+                format: 'a4'
+            });
+
+            const template = formTemplates.find(t => t.name === form.formType);
+            if (template && template.letterhead) {
+                doc.addImage(template.letterhead, 'PNG', 0, 0, 8.27, 11.69);
+            }
+
+            let y = 0.5;
+
+            // Header (8in x 3in area)
+            doc.setLineWidth(0.01);
+            doc.rect(0.5, y, 7.27, 3);
+            if (adminConfig.logo) {
+                doc.addImage(adminConfig.logo, 'PNG', 0.6, y + 0.1, 2, 1);
+                y += 1.2;
+            }
+            doc.setFontSize(16);
+            const headerLines = adminConfig.header.split('\n');
+            headerLines.forEach(line => {
+                doc.text(line, 4.135, y, { align: 'center' });
+                y += 0.3;
+            });
+            y = 3.5;
+
+            // Form Details
+            doc.setFontSize(12);
+            doc.text(`Form No: ${form.formNo}`, 0.5, y); y += 0.3;
+            doc.text(`Applicant: ${form.applicant}`, 0.5, y); y += 0.3;
+            doc.text(`Date: ${form.date}`, 0.5, y); y += 0.3;
+            doc.text(`Form Type: ${form.formType}`, 0.5, y); y += 0.3;
+            doc.text(`Status: ${statusConfig[form.status].text}`, 0.5, y); y += 0.3;
+            doc.text(`Print Date: ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 0.5, y); y += 0.3;
+
+            // Data Table
+            const tableData = [];
+            for (const [key, value] of Object.entries(form.data)) {
+                const field = commonFields.find(f => f.name === key) || { label: key };
+                const val = Array.isArray(value) ? value.join(', ') : value;
+                tableData.push([field.label, val || 'N/A']);
+            }
+            tableData.push(['Age', form.age]);
+            tableData.push(['Gender', form.gender]);
+            tableData.push(['Department', form.department]);
+
+            doc.autoTable({
+                startY: y,
+                head: [['Field', 'Value']],
+                body: tableData,
+                margin: { left: 0.5, right: 0.5 },
+                theme: 'grid',
+                styles: { lineColor: [0, 0, 0], lineWidth: 0.01, fontSize: 10 },
+                headStyles: { fillColor: [200, 200, 200], fontSize: 12 },
+                didDrawPage: function (data) {
+                    const pageHeight = doc.internal.pageSize.height;
+                    let footerY = pageHeight - 1;
+                    doc.rect(0.5, footerY - 0.1, 7.27, 1);
+                    doc.setFontSize(10);
+                    const footerLines = adminConfig.footer.split('\n');
+                    footerLines.forEach(line => {
+                        doc.text(line, 4.135, footerY, { align: 'center' });
+                        footerY += 0.2;
+                    });
+                }
+            });
+
+            doc.save(`${form.formNo}_Form.pdf`);
+        }
+
+        // Logo Preview
+        document.getElementById('logo-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    document.getElementById('logo-preview').src = ev.target.result;
+                    document.getElementById('logo-preview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Role change updates label
+        document.getElementById('role').addEventListener('change', function() {
+            const label = document.getElementById('login-label');
+            label.textContent = this.value === 'admin' ? 'Admin Name:' : 'Mobile Number:';
+            document.getElementById('login-input').placeholder = this.value === 'admin' ? 'Enter Admin Name' : 'Enter Mobile Number';
+        });
+
+        // Toggle Menu
+        function toggleMenu(section) {
+            const menu = document.getElementById(`${section}-menu`);
+            const isActive = menu.classList.contains('active');
+            const menus = document.querySelectorAll('#admin-menu ul');
+            menus.forEach(m => m.classList.remove('active'));
+            if (!isActive) {
+                menu.classList.add('active');
+            }
+        }
+
+        // Media Upload Event Listener
+        document.getElementById('media-upload').addEventListener('change', uploadMedia);
+
+        // Initialize
